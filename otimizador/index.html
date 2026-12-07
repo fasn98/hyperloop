@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Otimizador tubo submarino</title>
+<meta name="claude:search" content="Otimizador do custo por quilômetro de um tubo a vácuo flutuante submerso, ancorado no fundo do oceano, para trens maglev. Testa centenas de projetos (aço ou concreto, profundidade, anéis de reforço, cabos de aço ou fibra, espaçamento) e mostra o mais barato, a decomposição de custos e o que falta para a meta. Ficha técnica de engenharia com régua de custo.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: engineering datasheet, optimization report
+   IDEA a test-bench report: one long cost scale with the reference tunnel, the optimum and the target marked
+   PICTURE log-scale cost ruler (US$ mi/km) + cross-section of the winning tube with tether, both live
+   COLOUR cobalt strip, white, black, pale cobalt zones, red for over target, green for under
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT laptop: strip, ruler full width, then section drawing + breakdown side by side, inputs grid; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0b0f,#eef0f8);--mut:light-dark(#4a4f63,#a9b0c8);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#c9d2f0,#2a3358);--co:#1240e0;--co2:light-dark(#1240e0,#7d98ff);--red:light-dark(#c8102e,#ff6b7d);--ok:light-dark(#0b7a3b,#5fd38f);--sea:light-dark(#d8e6f7,#10223a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--co);color:#fff}.strip h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 8px;font-weight:600;text-wrap:balance}.strip p{margin:0;max-width:75ch;color:#dfe6ff}
+h2{font-size:24px;margin:0 0 12px;line-height:1.1}h3{font-size:18px;margin:16px 0 8px}
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+fieldset{border:1px solid var(--line);margin:0;padding:10px 14px 14px;background:var(--zone)}legend{font-family:"Space Grotesk",sans-serif;font-weight:600;padding:0 6px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}.f label{font-size:14px;line-height:1.3}.f .in{display:flex;align-items:center;gap:6px}
+.f input{width:96px;font:16px Inter,sans-serif;padding:8px 6px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right}
+.f .u{font-size:13px;color:var(--mut);min-width:4.5em;line-height:1.2}
+.chk{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:15px}.chk label{display:flex;gap:6px;align-items:center;min-height:36px}.chk input{width:20px;height:20px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--co2);outline-offset:1px}
+.bar{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 7em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.bar .t{height:18px;background:var(--co2)}.bar .t.g{background:var(--ok)}.bar .t.r{background:var(--red)}.bar .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}.note{font-size:14px;color:var(--mut);max-width:85ch}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--co);background:var(--bg);color:var(--co2);cursor:pointer}button.p{background:var(--co);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.good{color:var(--ok)}.bad{color:var(--red)}a{color:var(--co2)}
+.warn{border-left:4px solid var(--red);padding:6px 12px;background:var(--zone);margin:8px 0;font-size:15px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.bar{grid-template-columns:minmax(0,8em) minmax(0,1fr) 6em}}
+</style></head><body>
+<header class="band strip"><div class="wrap"><h1 id="finding">Otimizador do tubo submarino</h1><p id="sub">Calcula, de baixo para cima, quanto custa cada km de um tubo a vácuo flutuante, ancorado no fundo do oceano. Testa centenas de projetos e escolhe o mais barato que atende às regras de segurança.</p></div></header>
+
+<section class="band"><div class="wrap">
+<h2>Régua de custo por km (dois tubos, um por sentido)</h2>
+<div class="fig" style="height:150px"><svg id="ruler" role="img" aria-label="Régua de custo por quilômetro"></svg></div>
+<p class="note">Escala logarítmica. Fehmarnbelt: túnel imerso real, € 7,4 bi por 18 km. Meta: o valor que fecha a conta da rede mundial no simulador.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+<div><h2>O projeto vencedor</h2><div class="fig" style="height:300px;border:1px solid var(--line)"><svg id="sect" role="img" aria-label="Corte do tubo e cabo de ancoragem"></svg></div>
+<div class="scroll"><table><tbody id="spec"></tbody></table></div></div>
+<div><h2>De onde vem o custo de cada km</h2><div id="bars"></div>
+<h3>O que falta para a meta</h3><div id="levers"></div>
+<p class="note">Cada linha muda só o que diz, a partir dos parâmetros atuais, e roda o otimizador de novo.</p></div>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="wrap">
+<h2>Parâmetros</h2>
+<div class="row"><button class="p" id="reset">Voltar ao padrão</button></div>
+<div class="grid" id="inputs"></div>
+<div class="chk"><span>Materiais testados:</span><label><input type="checkbox" id="m-aco" checked> casco de aço</label><label><input type="checkbox" id="m-concreto" checked> casco de concreto</label><span>Cabos:</span><label><input type="checkbox" id="t-aco" checked> aço</label><label><input type="checkbox" id="t-fibra" checked> fibra (HMPE)</label></div>
+<p class="note">Valores com * são hipóteses deste estudo, a confirmar com fornecedores. Os parâmetros ficam guardados só neste navegador.</p>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div><h2>Os 8 melhores projetos</h2><div class="scroll"><table><thead><tr><th>Casco</th><th class="n">Prof.</th><th class="n">Anéis</th><th>Cabo</th><th class="n">Vão</th><th class="n">Parede</th><th class="n">US$ mi/km</th></tr></thead><tbody id="top"></tbody></table></div>
+<p class="note" id="count"></p></div>
+<div><h2>Como o algoritmo decide</h2>
+<ol class="note">
+<li>Para cada combinação de casco, profundidade (de 10 em 10 m), espaçamento dos anéis, tipo de cabo e vão entre cabos, calcula a espessura mínima da parede.</li>
+<li>Aço: a parede precisa resistir à pressão da água mais o vácuo interno, tanto por escoamento (σ = p·R/t) quanto por flambagem. Sem anéis: p<sub>cr</sub> = 2E/(1−ν²)·(t/D)³. Com anéis: fórmula de Windenburg–Trilling para cilindro curto. Fator de segurança à flambagem: 3. Concreto: compressão na parede, com espessura mínima construtiva.</li>
+<li>Empuxo: o tubo precisa flutuar com folga (empuxo/peso alvo). Se flutua demais, recebe lastro. Se afunda, o projeto é descartado.</li>
+<li>A força para cima vira tração nos cabos. Cabo de aço também precisa sustentar o próprio peso em ~3,6 km de água. A fibra HMPE é mais leve que a água e não tem esse problema.</li>
+<li>O tubo entre dois cabos funciona como uma viga: a flexão mais a pressão não podem passar do limite.</li>
+<li>Soma casco, lastro, cabos, âncoras, instalação e sistemas (maglev, motores, vácuo). Aplica a curva de aprendizado à fabricação, instalação, âncoras e sistemas, nunca à matéria-prima. Adiciona contingência e o estouro médio histórico de obras de transporte.</li>
+<li>Ordena pelo custo total e mostra o vencedor.</li></ol>
+<p class="warn">Modelo estático de pré-projeto. Não inclui ondas e correntes dinâmicas, vibração causada pelas correntes, terremotos, colisão com navios ou submarinos, juntas entre segmentos, corrosão e manutenção submarina, nem o cruzamento de dorsais e fossas. Cada um desses pode subir o custo. O Hyperloop Alpha, feito de baixo para cima como este, foi criticado por subestimar o custo em até 10 vezes.</p></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap"><h2>Fontes</h2><ul class="note">
+<li>Fehmarnbelt: 18 km, € 7,4 bi. <a href="https://www.ice.org.uk/what-is-civil-engineering/infrastructure-projects/the-fehmarnbelt-tunnel">Institution of Civil Engineers</a></li>
+<li>Tubo flutuante submerso: conceito de dois tubos com 5,1 km de vão, ancorado por cabos ou pontões, considerado viável para o fiorde Bjørnafjord (Noruega). <a href="https://structurae.net/literature/conference-paper/submerged-floating-tube-bridge-the-invisible-bridge-crossing-the-bjornafjord">IABSE 2016 via Structurae</a>, <a href="https://www.vegvesen.no/globalassets/vegprosjekter/utbygging/ferjefrie39/vedlegg/teknologidagene-2018/coastal-highway-e39-/09-sftb-a-new-possibility-for-crossing-arianna-minoretti.pdf">Statens vegvesen</a></li>
+<li>Fabricação em série no mar: Nord Stream, 2 linhas de ~1.224 km, ~100 mil tubos de 12 m por linha, cada um com ~11 t de aço e ~24 t com o revestimento de concreto. <a href="https://www.nord-stream.com/media/news/press_releases/en/2010/07/100000-pipes-concrete-weight-coated-for-the-nord-stream-pipeline_20100729.pdf">Nord Stream</a></li>
+<li>Chapa de aço nos EUA: ~US$ 1.279/t (Texas, 1º tri 2025). <a href="https://www.chemanalyst.com/Pricing-data/steel-plate-1439">ChemAnalyst</a></li>
+<li>Concreto de alta resistência nos EUA: ~US$ 190–260/m³ (2025). <a href="https://latestcost.com/concrete-cost-per-cubic-meter-u-s/">LatestCost</a></li>
+<li>Cabos sintéticos x aço em ancoragem: fibra HMPE pesa ~1/7 do aço de mesma resistência; custo por resistência menor. <a href="https://cmoe-tudelft.github.io/FloatingSubmergedStructures/main/contents/mooring_systems/components/materials/synthetics/index.html">TU Delft</a>, <a href="https://www.oedigital.com/news/444927-going-deeper-with-hmpe-rope">OE Digital</a></li>
+<li>Curva de aprendizado: solar ~20% por dobra da produção, eólica em terra ~9%. <a href="https://ourworldindata.org/learning-curve">Our World in Data</a></li>
+<li>Estouro médio de custo: ferrovias +45%, túneis e pontes +34% (258 obras, 20 países). <a href="https://econpapers.repec.org/RePEc:taf:transr:v:23:y:2003:i:1:p:71-88">Flyvbjerg et al., Transport Reviews 2003</a></li>
+<li>Simulador da viagem e da rede mundial: <a href="https://claude.ai/artifact/V5w5v2quAZV2sYyzvCsfrb">Simulador tubo a vácuo</a></li>
+</ul></div></section>
+
+<script>
+{
+function design(p,x){
+ // x: {mat:'aco'|'concreto', h, ring (m, 0 = sem anéis), teth:'aco'|'fibra', s}
+ const g=9.81,rw=1025,E=200e9,nu=0.3,Ri=p.Di/2;
+ const dp=rw*g*x.h+101325; // external minus internal (vácuo)
+ let t,wallMass,matCost,note='';
+ if(x.mat==='aco'){
+  const sa=p.fy*1e6/p.SF;
+  const tY=dp*Ri/sa;
+  let tB;
+  if(!x.ring){tB=p.Di*Math.cbrt(dp*p.SFb*(1-nu*nu)/(2*E));}
+  else{ // Windenburg–Trilling (cilindro curto entre anéis), resolver por bisseção
+   const f=tt=>2.42*E/Math.pow(1-nu*nu,0.75)*Math.pow(tt/p.Di,2.5)/(x.ring/p.Di-0.45*Math.sqrt(tt/p.Di))-dp*p.SFb;
+   let lo=1e-4,hi=0.5;for(let i=0;i<60;i++){const m=(lo+hi)/2;f(m)>0?hi=m:lo=m}tB=hi;}
+  t=Math.max(tY,tB,p.tminS/1000);
+  const ringF=x.ring?p.ringMass/100:0;
+  wallMass=Math.PI*(p.Di+t)*t*7850*(1+ringF);
+  matCost={raw:wallMass/1000*p.cSteel,fab:wallMass/1000*p.cSteel*(p.fabS-1)};
+ } else {
+  const sa=p.fc*1e6/p.SFc;
+  t=Math.max(dp*(Ri+0.2)/sa,p.tminC/1000);
+  const vol=Math.PI*(p.Di+t)*t;
+  wallMass=vol*2400+vol*p.rebar; // kg/m incl. aço de armadura
+  matCost={raw:vol*p.cConc+vol*p.rebar/1000*p.cSteel,fab:vol*p.cConc*(p.fabC-1)+vol*p.rebar/1000*p.cSteel*0.5};
+ }
+ const Do=p.Di+2*t+0.1; // +revestimento
+ const buoy=rw*Math.PI/4*Do*Do; // kg/m
+ let mass=wallMass+p.equip*1000;
+ const need=buoy/p.BWR; // massa necessária para BWR alvo
+ if(mass>buoy/1.02) return null; // afunda: inviável sem flutuadores
+ const ballast=Math.max(need-mass,0); mass+=ballast;
+ const q=(buoy-mass)*g; // N/m líquido para cima (tração nos cabos)
+ // flexão entre cabos
+ const Z=Math.PI*Math.pow((Do)/2,2)*t, M=q*x.s*x.s/10, sb=M/Z;
+ const sLim=x.mat==='aco'?p.fy*1e6/p.SF:p.fc*1e6*0.15/p.SFc; // concreto protendido: limite baixo
+ const sHoop=dp*Ri/t;
+ if(x.mat==='aco'? (sb+sHoop>p.fy*1e6/p.SF*1.0):(sb>sLim)) return null;
+ // cabos
+ const L=Math.max(p.sea-x.h,10);
+ const Tper=q*x.s*p.lat; // N por ponto de ancoragem (com fator lateral)
+ let tetherCost;
+ if(x.teth==='aco'){const sa=p.fwire*1e6/p.SFt, avail=sa-(7850-rw)*g*L; if(avail<=sa*0.1) return null; const A=Tper/avail; tetherCost=A*L*7850/1000*p.cWire;}
+ else {const sa=p.fhmpe*1e6/p.SFt, A=Tper/sa; tetherCost=A*L*975/1000*p.cHmpe;}
+ const nAnch=1000/x.s;
+ // por km, 2 tubos. Curva de aprendizado: só fabricação, instalação, ancoragens e sistemas (matéria-prima não cai)
+ const learn=Math.pow(Math.max(p.netKm/p.refKm,1),Math.log2(1-p.LR/100));
+ const wallKm=2*1000*(matCost.raw+matCost.fab*learn), ballKm=2*ballast*p.cBall, tethKm=2*nAnch*(tetherCost+p.cAnch*1e6*learn);
+ const inst=p.cInst*1e6*learn, sys=p.cSys*1e6*learn;
+ const sub=wallKm+ballKm+tethKm+inst+sys, cont=sub*p.cont/100, over=(sub+cont)*p.over/100;
+ return {x,t,Do,dp,wallMass,ballast,q,sb,sHoop,tetherKm:tethKm,wallKm,ballKm,inst,sys,cont,over,learn,total:sub+cont+over,nAnch};
+}
+function optimize(p){
+ const out=[];const mats=p.mats;const H=[];for(let h=p.hmin;h<=200;h+=10)H.push(h);
+ for(const mat of mats)for(const h of H)for(const ring of (mat==='aco'?[0,1,2,3,5,8]:[0]))for(const teth of p.teths)for(const s of [50,100,150,200,300,400,600,800,1000]){
+  const d=design(p,{mat,h,ring,teth,s});if(d)out.push(d);}
+ out.sort((a,b)=>a.total-b.total);return out;
+}
+
+
+const DEF={Di:5,hmin:40,sea:3600,BWR:1.15,equip:3,fy:355,SF:1.5,SFb:3,tminS:12,ringMass:20,cSteel:1200,fabS:2.5,fc:60,SFc:2.5,tminC:350,rebar:150,cConc:220,fabC:2,cBall:60,lat:1.5,fwire:1770,fhmpe:3000,SFt:3,cWire:4000,cHmpe:40000,cAnch:2,cInst:10,cSys:15,cont:20,over:45,LR:10,netKm:75000,refKm:200,ref:445,goal:45};
+const G=[["Geometria e mar",[["Di","Diâmetro interno do tubo","m",0.1],["hmin","Profundidade mínima (navios, ondas)*","m",5],["sea","Profundidade do fundo do mar","m",100],["BWR","Empuxo / peso alvo*","",0.01],["equip","Equipamento por m de tubo (trilho, ímãs)*","t/m",0.5]]],
+["Aço do casco",[["fy","Tensão de escoamento","MPa",5],["SF","Fator de segurança (escoamento)","",0.1],["SFb","Fator de segurança (flambagem)","",0.1],["tminS","Parede mínima","mm",1],["ringMass","Massa dos anéis*","% do casco",1],["cSteel","Preço da chapa","US$/t",50],["fabS","Fabricação (multiplica o aço)*","×",0.1]]],
+["Concreto do casco",[["fc","Resistência à compressão","MPa",5],["SFc","Fator de segurança","",0.1],["tminC","Parede mínima*","mm",10],["rebar","Armadura*","kg/m³",10],["cConc","Preço do concreto","US$/m³",10],["fabC","Fabricação (multiplica o concreto)*","×",0.1]]],
+["Cabos e âncoras",[["fwire","Resistência do cabo de aço","MPa",10],["fhmpe","Resistência da fibra HMPE*","MPa",50],["SFt","Fator de segurança dos cabos","",0.1],["cWire","Preço do cabo de aço*","US$/t",100],["cHmpe","Preço da fibra HMPE*","US$/t",1000],["cAnch","Custo por âncora no fundo*","US$ mi",0.1],["lat","Fator para correntes laterais*","×",0.1],["cBall","Lastro*","US$/t",5]]],
+["Obra e escala",[["cInst","Instalação no mar*","US$ mi/km",1],["cSys","Sistemas: maglev, motores, vácuo*","US$ mi/km",1],["cont","Contingência","%",1],["over","Estouro histórico de custo","%",1],["LR","Curva de aprendizado*","% por dobra",1],["netKm","Tamanho da rede","km",1000],["refKm","Primeiro trecho (protótipo)*","km",10],["ref","Referência real (Fehmarnbelt)","US$ mi/km",5],["goal","Meta","US$ mi/km",1]]]];
+let P;try{P={...DEF,...JSON.parse(localStorage.getItem('tubo-opt')||'{}')}}catch(e){P={...DEF}}
+const $=id=>document.getElementById(id);
+const nf=(x,d=0)=>x.toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d});
+$('inputs').innerHTML=G.map(([t,fs])=>`<fieldset><legend>${t}</legend>`+fs.map(([k,l,u,s])=>`<div class="f"><label for="i-${k}">${l}</label><div class="in"><input id="i-${k}" data-k="${k}" type="number" step="${s}" inputmode="decimal"><span class="u">${u}</span></div></div>`).join('')+`</fieldset>`).join('');
+const fill=()=>document.querySelectorAll('#inputs input').forEach(i=>i.value=P[i.dataset.k]);
+const save=()=>{try{localStorage.setItem('tubo-opt',JSON.stringify(P))}catch(e){}};
+let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(run,120)};
+document.querySelectorAll('#inputs input').forEach(i=>i.addEventListener('input',()=>{const v=parseFloat(i.value);if(isFinite(v)&&v>0){P[i.dataset.k]=v;save();later()}}));
+['m-aco','m-concreto','t-aco','t-fibra'].forEach(id=>$(id).addEventListener('change',later));
+$('reset').onclick=()=>{P={...DEF};fill();save();run()};
+const opts=over=>{const q={...P,...over};q.mats=['aco','concreto'].filter(m=>$('m-'+m).checked);q.teths=['aco','fibra'].filter(m=>$('t-'+m).checked);return q};
+const mi=x=>nf(x/1e6,x<1e7?1:0);
+let B;
+const ruler=$('ruler'),sect=$('sect');
+function drawRuler(){const W=ruler.clientWidth,H=ruler.clientHeight,ml=16,mr=16,lo=Math.log10(10),hi=Math.log10(1000);
+ const sx=v=>ml+(Math.log10(Math.min(Math.max(v,10),1000))-lo)/(hi-lo)*(W-ml-mr),y=70;
+ const tk=[10,20,50,100,200,500,1000];
+ const mk=(v,lab,col,up)=>`<line x1="${sx(v)}" x2="${sx(v)}" y1="${y-26}" y2="${y+26}" stroke="${col}" stroke-width="4"/><text x="${sx(v)}" y="${up?y-34:y+46}" text-anchor="${sx(v)<90?'start':sx(v)>W-90?'end':'middle'}" style="fill:${col};font-weight:600">${lab}</text>`;
+ const v=B?B.total/1e6:null;
+ ruler.innerHTML=`<rect x="${ml}" y="${y-10}" width="${W-ml-mr}" height="20" fill="var(--zone)" stroke="var(--line)"/>`+(v?`<rect x="${sx(Math.min(v,P.goal))}" y="${y-10}" width="${Math.abs(sx(v)-sx(P.goal))}" height="20" fill="${v>P.goal?'var(--red)':'var(--ok)'}" opacity=".25"/>`:'')+
+ tk.map(t=>`<line x1="${sx(t)}" x2="${sx(t)}" y1="${y+10}" y2="${y+16}" stroke="var(--mut)"/>`+(W<520&&(t===20||t===200)?'':`<text x="${sx(t)}" y="${H-6}" text-anchor="middle">${t}</text>`)).join('')+
+ mk(P.ref,(W<520?'':'Fehmarnbelt ')+nf(P.ref),'var(--mut)',true)+mk(P.goal,'Meta '+nf(P.goal),'var(--ok)',false)+(v?mk(v,(W<520?'':'Otimizado ')+nf(v),'var(--co2)',true):'');}
+function drawSect(){const W=sect.clientWidth,H=sect.clientHeight;if(!B){sect.innerHTML='';return}
+ const d=B,cx=W*0.5,sc=Math.min(W*0.2,H*0.28)/(d.Do/2),Ro=d.Do/2*sc,Ri=P.Di/2*sc,cy=H*0.38,tw=Math.max((Ro-Ri),2);
+ sect.innerHTML=`<rect x="0" y="0" width="${W}" height="${H}" fill="var(--sea)"/><text x="12" y="22">superfície a ${nf(d.x.h)} m acima</text>`+
+ `<circle cx="${cx}" cy="${cy}" r="${Ro}" fill="${d.x.mat==='aco'?'#8a93a6':'#b9b2a4'}"/><circle cx="${cx}" cy="${cy}" r="${Ri}" fill="var(--bg)"/>`+
+ `<rect x="${cx-Ri*0.55}" y="${cy+Ri*0.35}" width="${Ri*1.1}" height="${Ri*0.18}" fill="var(--co2)"/><text x="${cx}" y="${cy-4}" text-anchor="middle">vácuo</text><text x="${cx}" y="${cy+Ri*0.35-8}" text-anchor="middle">trilho maglev</text>`+
+ `<line x1="${cx}" x2="${cx}" y1="${cy+Ro}" y2="${H-26}" stroke="${d.x.teth==='aco'?'#555':'var(--co2)'}" stroke-width="3" stroke-dasharray="${d.x.teth==='aco'?'0':'8 5'}"/>`+
+ `<rect x="${cx-18}" y="${H-26}" width="36" height="14" fill="#555"/><text x="${cx+26}" y="${H-14}">âncora a ${nf(P.sea)} m</text>`+
+ `<text x="12" y="44">parede ${nf(d.t*1000)} mm de ${d.x.mat==='aco'?'aço':'concreto'}</text>`+
+ `<text x="${cx+12}" y="${(cy+Ro+H-26)/2}">cabo de ${d.x.teth==='aco'?'aço':'fibra HMPE'} a cada ${nf(d.x.s)} m</text>`;}
+const ro=new ResizeObserver(()=>{drawRuler();drawSect()});ro.observe(ruler);ro.observe(sect);
+function best(over){const r=optimize(opts(over));return r[0]||null}
+function run(){const all=optimize(opts({}));B=all[0]||null;
+ if(!B){$('finding').textContent='Nenhum projeto viável com estes parâmetros';$('sub').textContent='Todos afundam ou passam dos limites de segurança. Libere mais materiais ou cabos, ou mude os fatores.';drawRuler();drawSect();$('bars').innerHTML='';$('top').innerHTML='';$('spec').innerHTML='';$('levers').innerHTML='';return}
+ const v=B.total/1e6,ok=v<=P.goal;
+ $('finding').textContent=`Melhor projeto: US$ ${nf(v)} milhões por km, ${nf(P.ref/v,1)} vezes abaixo de Fehmarnbelt`;
+ $('sub').textContent=ok?`Fica abaixo da meta de US$ ${nf(P.goal)} mi/km, com estas hipóteses. Confira as marcadas com *.`:`Ainda ${nf(v/P.goal,1)} vezes acima da meta de US$ ${nf(P.goal)} mi/km. Veja ao lado o que mais pesa e o que falta cortar.`;
+ drawRuler();drawSect();
+ const parts=[['Casco (parede + anéis)',B.wallKm],['Cabos e âncoras',B.tetherKm],['Lastro',B.ballKm],['Instalação no mar',B.inst],['Sistemas: maglev, motores, vácuo',B.sys],['Contingência',B.cont],['Estouro histórico',B.over]];
+ const mx=Math.max(...parts.map(x=>x[1]));
+ $('bars').innerHTML=parts.map(([l,x])=>`<div class="bar"><span>${l}</span><div><div class="t" style="width:${(x/mx*100).toFixed(1)}%"></div></div><span class="v">US$ ${mi(x)} mi</span></div>`).join('')+`<div class="bar"><b>Total por km</b><span></span><b class="v">US$ ${nf(v)} mi</b></div>`;
+ $('spec').innerHTML=[['Casco',B.x.mat==='aco'?'aço':'concreto'],['Profundidade do tubo',nf(B.x.h)+' m'],['Pressão de fora menos dentro',nf(B.dp/1e6,2)+' MPa'],['Espessura da parede',nf(B.t*1000)+' mm'],['Anéis de reforço',B.x.ring?'a cada '+nf(B.x.ring)+' m':'não'],['Diâmetro externo',nf(B.Do,2)+' m'],['Lastro',nf(B.ballast/1000,1)+' t por m'],['Tração para cima',nf(B.q/1000,1)+' kN por m'],['Cabos',(B.x.teth==='aco'?'aço':'fibra HMPE')+', a cada '+nf(B.x.s)+' m'],['Âncoras por km (2 tubos)',nf(2*B.nAnch)],['Fator da curva de aprendizado',nf(B.learn,2)+' (escala '+nf(P.netKm)+' km)']].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+ const L=[['Âncoras a US$ 0,5 mi',{cAnch:0.5}],['Fibra HMPE a US$ 20 mil/t',{cHmpe:20000}],['Aprendizado de 20% (como o solar)',{LR:20}],['Sem estouro histórico',{over:0}],['Instalação robotizada a US$ 4 mi/km',{cInst:4}],['Tudo isso junto',{cAnch:0.5,cHmpe:20000,LR:20,over:0,cInst:4}]].map(([l,o])=>{const b=best(o);return [l,b?b.total/1e6:NaN]});
+ const m2=Math.max(v,...L.filter(x=>isFinite(x[1])).map(x=>x[1]));
+ $('levers').innerHTML=[['Hoje (parâmetros atuais)',v],...L].map(([l,x])=>`<div class="bar"><span>${l}</span><div><div class="t ${x<=P.goal?'g':'r'}" style="width:${isFinite(x)?(x/m2*100).toFixed(1):0}%"></div></div><span class="v">${isFinite(x)?'US$ '+nf(x)+' mi':'inviável'}</span></div>`).join('');
+ $('top').innerHTML=all.slice(0,8).map(d=>`<tr><td>${d.x.mat==='aco'?'aço':'concreto'}</td><td class="n">${d.x.h} m</td><td class="n">${d.x.ring?d.x.ring+' m':'—'}</td><td>${d.x.teth==='aco'?'aço':'fibra'}</td><td class="n">${d.x.s} m</td><td class="n">${nf(d.t*1000)} mm</td><td class="n"><b>${nf(d.total/1e6,1)}</b></td></tr>`).join('');
+ $('count').textContent=`${nf(all.length)} projetos viáveis testados nesta rodada.`;
+}
+fill();run();
+}
+</script></body></html>

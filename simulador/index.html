@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador tubo a vácuo</title>
+<meta name="claude:search" content="Simulador de um trem maglev em tubo a vácuo entre Nova York e Londres e de uma rede mundial de tubos. Ajuste tamanho, peso, passageiros, carga, aceleração, velocidade, pressão do tubo e custos por km, e veja tempo de viagem, energia, potência, frota, investimento e custo por passageiro. Ficha técnica com gráfico de velocidade, decomposição de custos e alavancas para baratear. Parecido com uma calculadora de Hyperloop.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: engineering datasheet for a feasibility study
+   IDEA a printed engineering datasheet / test-bench report for a vehicle and its line
+   PICTURE the live speed-vs-time profile of one trip, phases shaded, with the trip time and cost per passenger beside it
+   COLOUR cobalt title strip, white, black, pale cobalt zones, one red for "não fecha"
+   TYPE Space Grotesk 600 display + Inter
+   LAYOUT laptop: strip, then readouts + chart across, inputs in a dense grid below; phone: title, chart, readouts, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0b0f,#eef0f8);--mut:light-dark(#4a4f63,#a9b0c8);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#c9d2f0,#2a3358);--co:#1240e0;--co2:light-dark(#1240e0,#7d98ff);--red:light-dark(#c8102e,#ff6b7d);--ok:light-dark(#0b7a3b,#5fd38f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--co);color:#fff}
+.strip h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 8px;font-weight:600;text-wrap:balance}
+.strip p{margin:0;max-width:70ch;color:#dfe6ff}
+.top{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;align-items:stretch}
+.reads{display:grid;gap:10px;align-content:start}
+.r{background:var(--zone);border:1px solid var(--line);padding:12px 14px}
+.r .k{font-size:14px;color:var(--mut)}
+.big{font-size:clamp(30px,4vw,44px);font-weight:600;line-height:1.05;white-space:nowrap}
+.r .s{font-size:14px;color:var(--mut)}
+.bad{color:var(--red)}.good{color:var(--ok)}
+.figbox{border:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column}
+.figbox h2{font-size:18px;margin:0 0 4px}
+.fig{position:relative;min-height:320px;flex:1}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+h2{font-size:24px;margin:0 0 12px;line-height:1.1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+fieldset{border:1px solid var(--line);margin:0;padding:10px 14px 14px;background:var(--zone)}
+legend{font-family:"Space Grotesk",sans-serif;font-weight:600;padding:0 6px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
+.f label{font-size:14px;line-height:1.3}
+.f .in{display:flex;align-items:center;gap:4px}
+.f select{max-width:200px}
+.f input{width:96px}
+.f .u{min-width:4.5em;white-space:normal!important;line-height:1.2}
+.f input,.f select{font:16px Inter,sans-serif;padding:8px 6px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right}
+.f select{text-align:left}
+.f .u{font-size:13px;color:var(--mut);white-space:nowrap}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--co2);outline-offset:1px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 7.5em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.bar .t{height:18px;background:var(--co2)}
+.bar .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar .t.red{background:var(--red)}.bar .t.g{background:var(--ok)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--co);background:var(--bg);color:var(--co2);cursor:pointer}
+button.p{background:var(--co);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.note{font-size:14px;color:var(--mut);max-width:80ch}
+.warn{border-left:4px solid var(--red);padding:6px 12px;background:var(--zone);margin:8px 0;font-size:15px}
+a{color:var(--co2)}
+@media(max-width:860px){.top,.two{grid-template-columns:minmax(0,1fr)}.top .figbox{order:-1}}
+@media(max-width:600px){table{font-size:13px}.bar{grid-template-columns:minmax(0,8em) minmax(0,1fr) 6.5em}}
+@media(prefers-reduced-motion:no-preference){.bar .t{transition:width .3s}}
+</style></head><body>
+<header class="band strip"><div class="wrap">
+<h1 id="finding">Tubo a vácuo Nova York–Londres</h1>
+<p id="sub">Simulador técnico e econômico de um trem maglev num tubo a vácuo raso. Mude qualquer parâmetro e tudo é recalculado.</p>
+</div></header>
+
+<section class="band"><div class="wrap top">
+<div class="reads" id="reads"></div>
+<div class="figbox"><h2>Perfil de velocidade de uma viagem</h2>
+<div class="fig"><svg id="chart" role="img" aria-label="Velocidade ao longo do tempo"></svg></div>
+<div class="note" id="figNote"></div></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Parâmetros de entrada</h2>
+<div class="row"><button class="p" id="reset">Voltar ao cenário base</button><button id="dream">Cenário "tudo dá certo"</button></div>
+<div class="grid" id="inputs"></div>
+<p class="note">Valores marcados com * são hipóteses deste estudo, não dados medidos. Câmbio aproximado: US$ 1 = CHF 0,89 = € 0,92 = ¥ 150. Os parâmetros ficam guardados só neste navegador.</p>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="wrap two">
+<div><h2>Para onde vai o dinheiro, por passageiro</h2><div id="costBars"></div><p class="note" id="costNote"></p></div>
+<div><h2>O que baratearia</h2><div id="levers"></div><p class="note">Cada linha muda só o que diz, a partir dos parâmetros atuais. A barra mostra o custo por passageiro resultante. Verde = abaixo da tarifa de referência.</p></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div><h2>Física e operação</h2><div class="scroll"><table><tbody id="phys"></tbody></table></div><div id="warns"></div></div>
+<div><h2>Investimento</h2><div class="scroll"><table><tbody id="capex"></tbody></table></div>
+<h2 style="margin-top:24px">Como o modelo calcula</h2>
+<ul class="note">
+<li>Acelera e freia com aceleração constante; se atingir a velocidade máxima, segue em cruzeiro. Passo de 0,5 s.</li>
+<li>Arrasto do ar residual: ½·ρ·v²·Cd·A, com ρ = p/(287·288 K). Arrasto magnético: peso aparente ÷ (sustentação/arrasto). O peso aparente cai com v²/R por causa da curvatura da Terra.</li>
+<li>Energia de tração ÷ eficiência do motor; na frenagem, o motor devolve energia × eficiência regenerativa.</li>
+<li>Custo anual = investimento × fator de recuperação de capital (juros, vida útil) + operação e manutenção + energia. Dividido pelos passageiros do ano.</li>
+<li>Esvaziar os dois tubos: trabalho isotérmico p₀·V·ln(p₀/p) com bombas a 30% de eficiência*.</li>
+</ul></div>
+</div></section>
+
+<section class="band" id="rede" style="background:var(--zone)"><div class="wrap">
+<h2 id="gTitle">Rede mundial</h2>
+<p class="note" id="gSub"></p>
+<div class="two">
+<div><h3 style="font:600 18px 'Space Grotesk',sans-serif;margin:0 0 8px">Viagens de exemplo, tubo direto</h3>
+<div class="scroll"><table><thead><tr><th>Rota</th><th>Distância</th><th>Tubo</th><th>Avião*</th><th>Pico</th><th>Peso no pico</th></tr></thead><tbody id="gTrips"></tbody></table></div>
+<p class="note">Tempo do tubo com a aceleração escolhida acima, sem paradas. Avião: estimativa a 850 km/h de cruzeiro + 3 h de aeroporto, sem conexões. "Peso no pico": quanto o passageiro pesa no meio da viagem, porque a essa velocidade a curva da Terra quase o põe em órbita (7,9 km/s).</p>
+<h3 style="font:600 18px 'Space Grotesk',sans-serif;margin:16px 0 8px">Linhas da rede (marque as que entram)</h3>
+<div id="gLines"></div></div>
+<div><div class="reads" id="gReads" style="grid-template-columns:repeat(auto-fit,minmax(14em,1fr))"></div>
+<h3 style="font:600 18px 'Space Grotesk',sans-serif;margin:16px 0 8px">Retorno para a economia, por ano</h3><div id="gBen"></div>
+<h3 style="font:600 18px 'Space Grotesk',sans-serif;margin:16px 0 8px">Quem paga</h3><div class="scroll"><table><tbody id="gPay"></tbody></table></div>
+</div></div>
+<h3 style="font:600 18px 'Space Grotesk',sans-serif;margin:20px 0 0">Hipóteses da rede</h3>
+<div class="grid" id="gInputs"></div>
+<p class="note">Dados de referência: 4,89 bilhões de passageiros aéreos em 2024 (IATA), ~1,9–2,0 bilhões deles internacionais (cálculo a partir dos dados da IATA); 1,4 bilhão de chegadas de turistas internacionais e US$ 1,6 trilhão de receitas de turismo internacional em 2024 (ONU Turismo); turismo total = ~10% do PIB mundial, US$ 11,1 tri (WTTC, projeção 2024); PIB mundial ~US$ 115 tri; PIB por hora trabalhada: EUA US$ 97, Reino Unido US$ 78 (OCDE 2023); 4 maiores Big Techs investiram ~US$ 410 bi em 2025. Voos diretos aumentam a atividade econômica e os laços de negócio entre cidades (Campante e Yanagizawa-Drott, QJE 2018), mas o estudo não dá um percentual pronto: o "efeito rede" abaixo é hipótese.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Fontes das referências</h2>
+<ul class="note">
+<li>Túnel de Base do Gotardo: 57 km, CHF 12,2 bilhões (governo suíço, UVEK). <a href="https://en.wikipedia.org/wiki/Gotthard_Base_Tunnel">Wikipedia</a></li>
+<li>Túnel imerso de Fehmarnbelt: 18 km, € 7,4 bilhões. <a href="https://www.ice.org.uk/what-is-civil-engineering/infrastructure-projects/the-fehmarnbelt-tunnel">Institution of Civil Engineers</a></li>
+<li>Chuo Shinkansen maglev: 286 km, ~¥ 11 trilhões (estimativa de out/2025). <a href="https://english.adnkronos.com/2025/10/29/maglev-shinkansen-costs-seen-ballooning-further-to-11-t-yen/">Kyodo via Adnkronos</a></li>
+<li>Hyperloop Estocolmo–Helsinque (estudo KPMG ligado à Hyperloop One, 2016): ~€ 36,7 milhões/km, considerado otimista. <a href="https://www.engadget.com/2016-07-06-hyperloop-one-proves-its-cheaper-than-high-speed-rail.html">Engadget</a></li>
+<li>Hyperloop Alpha (2013): tubo a 100 Pa, cápsulas de 28 pessoas. Custo de US$ 6 bi criticado como subestimado em até 10 vezes. <a href="https://fortune.com/2015/09/11/is-elon-musks-hyperloop-fatally-flawed">Fortune</a></li>
+<li>Maglev de levitação eletrodinâmica (Inductrack): sustentação/arrasto ~200:1 a 500 km/h. <a href="https://en.wikipedia.org/wiki/Inductrack">Wikipedia</a></li>
+<li>JFK–Heathrow: ~4 milhões de assentos/ano em 2024 (OAG). <a href="https://www.businesstravelnewseurope.com/Air-Travel/London-Heathrow-New-York-named-busiest-European-air-route-of-2024">Business Travel News Europe</a></li>
+<li>Avião: ~1 t de CO₂ por passageiro ida e volta no Atlântico (ICCT). Isso dá ~160 kg de querosene e ~1.900 kWh térmicos por passageiro por trecho (conversão deste estudo). <a href="https://theicct.org/sites/default/files/publications/Transatlantic_Fuel_Efficiency_Ranking_20180912.pdf">ICCT</a></li>
+ <li>Turismo internacional 2024: 1,4 bi chegadas, US$ 1,6 tri em receitas. <a href="https://www.untourism.int/news/global-tourism-set-for-full-recovery-by-end-of-the-year-with-spending-growing-faster-than-arrivals">ONU Turismo</a>; turismo = ~10% do PIB mundial. <a href="https://www.hospitalitynet.org/news/4121285.html">WTTC</a></li>
+<li>4,89 bi passageiros aéreos em 2024. <a href="https://newmobility.news/en/2025/01/31/iata-never-as-many-airline-passengers-as-in-2024/">IATA via NewMobility</a></li>
+<li>PIB por hora trabalhada 2023 (OCDE). <a href="https://www.theglobaleconomy.com/rankings/productivity_current_USD/">TheGlobalEconomy</a></li>
+<li>Investimento das Big Techs ~US$ 410 bi em 2025. <a href="https://finance.yahoo.com/sectors/technology/article/meta-microsoft-amazon-and-alphabet-are-about-to-spend-a-shocking-amount-of-money-to-dominate-the-ai-era-115359575.html">Yahoo Finanças</a></li>
+<li>PIB dos 10 maiores, FMI abril/2025. <a href="https://www.statisticstimes.com/economy/largest-economies-in-the-world.php">Statistics Times</a></li>
+<li>Campante e Yanagizawa-Drott, "Long-Range Growth", QJE 2018. <a href="https://ideas.repec.org/p/nbr/nberwo/22653.html">RePEc</a></li>
+<li>Estudo de viabilidade completo, com geologia e física: <a href="https://claude.ai/artifact/DZWXysLiiJ1FKHV7QzFCCE">Trem por gravidade: estudo de viabilidade técnica</a></li>
+</ul></div></section>
+
+<script>
+{
+function model(p){
+ const g=9.81,R=6371e3,L=p.L*1000,a=p.acc*g,vcap=p.vmax/3.6;
+ const rho=p.Pa/(287*288),Av=Math.PI/4*p.Dv**2;
+ const mFull=(p.mEmpty+p.cargo)*1000+p.N*p.LF*p.mPax, mEmptyKg=p.mEmpty*1000;
+ function trip(m){
+  let x=0,v=0,t=0,Ein=0,Eback=0,Pk=0,phase=0,tA=0;const dt=0.5,prof=[];
+  const Fd=v=>0.5*rho*v*v*p.Cd*Av+m*Math.max(g-v*v/R,0)/p.LD;
+  while(x<L&&t<4e5){
+   const dLeft=L-x, dStop=v*v/(2*a);
+   if(phase<2&&dLeft<=dStop+v*dt) phase=2;
+   if(phase===0&&v>=vcap) {phase=1;tA=t;}
+   let acc=0,P;
+   if(phase===0){acc=a;P=(m*a+Fd(v))*v;Ein+=P/p.etaM*dt;Pk=Math.max(Pk,P/p.etaM);}
+   else if(phase===1){P=Fd(v)*v;Ein+=P/p.etaM*dt;}
+   else {const ad=Math.min(v*v/(2*Math.max(dLeft,1)),a*1.2);acc=-ad;const Pr=(m*ad-Fd(v))*v; if(Pr>0)Eback+=Pr*p.etaR*dt; else Ein+=-Pr/p.etaM*dt; if(v<1){t+=dLeft/Math.max(v,0.5);break;}}
+   if(phase===0) tA=t;
+   v=Math.max(v+acc*dt,0.5);x+=v*dt;t+=dt;
+   if(Math.round(t/dt)%60===0)prof.push([t,v]);
+  }
+  prof.push([t,0]);
+  const hotel=p.hotel*1000*t;
+  return {t,Ein,Eback,hotel,Enet:Ein-Eback+hotel,Pk,tAcc:tA,vpk:Math.max(...prof.map(q=>q[1])),prof,
+   Fa:0.5*rho*vcap**2*p.Cd*Av};
+ }
+ const F=trip(mFull),E=trip(mEmptyKg+p.cargo*1000);
+ const head=60/p.dep; // min
+ const fleet=Math.ceil(2*(F.t/60+p.turn)/head*1.15);
+ const tripsYr=p.dep*p.hours*365*2, pax=tripsYr*p.N*p.LF;
+ const r=p.rate/100,n=p.life,crf=r*(1+r)**n/((1+r)**n-1);
+ const Lsea=Math.max(p.L-p.land,0);
+ const cap={civLand:p.land*p.cLand*1e6,civSea:Lsea*p.cSea*1e6,sys:p.L*p.cSys*1e6,sta:2*p.cSta*1e9,fleet:fleet*p.cVeh*1e6};
+ const capex=Object.values(cap).reduce((s,x)=>s+x,0);
+ const kWh=F.Enet/3.6e6;
+ const energyYr=tripsYr*kWh*p.price/1000+p.vacMaint*p.L/1000*8760*p.price;
+ const yr={capital:capex*crf,om:capex*p.om/100,energy:energyYr};
+ const total=yr.capital+yr.om+yr.energy, costPax=total/pax;
+ const dPerSea=Lsea*1e6*(crf+p.om/100)/pax; // $/pax per (M$/km)
+ const beSea=p.cSea+(p.fare-costPax)/dPerSea;
+ const Vt=2*Math.PI/4*p.Dt**2*L, pump=101325*Vt*Math.log(101325/p.Pa)/0.3/3.6e9; // MWh
+ const avgMW=tripsYr/(p.hours*3600*365)*F.Enet/1e6, grossMW=tripsYr/(p.hours*3600*365)*F.Ein/1e6;
+ return {F,E,head,fleet,tripsYr,pax,crf,cap,capex,yr,total,costPax,beSea,Vt,pump,avgMW,grossMW,kWh,
+  kWhPax:kWh/(p.N*p.LF),block:(p.Dv/p.Dt)**2,rho};
+}
+
+
+const DEF={L:5570,land:300,cLand:240,cSea:445,cSys:40,cSta:5,cVeh:50,N:100,mEmpty:30,mPax:100,cargo:2,LF:0.8,Dv:3.5,Dt:5,Cd:0.8,LD:200,Pa:1,acc:0.2,vmax:12000,etaM:0.9,etaR:0.8,hotel:100,dep:12,hours:18,turn:30,rate:5,life:50,om:1.5,price:80,vacMaint:2,fare:800};
+const DREAM={...DEF,cSea:30,cLand:30,cSys:15,N:300,mEmpty:60,Dv:4.5,Dt:6.5,dep:30,rate:3,life:80,om:1};
+const G=[
+["Rota",[["L","Distância total","km",10],["land","Trecho em terra","km",10],["cLand","Custo civil em terra","US$ mi/km",5],["cSea","Custo civil no oceano","US$ mi/km",5,"sea"],["cSys","Sistemas (maglev, motores, vácuo, energia)*","US$ mi/km",1]]],
+["Veículo",[["N","Lugares","pessoas",10],["mEmpty","Massa vazio*","t",1],["mPax","Massa por passageiro com bagagem","kg",5],["cargo","Carga extra","t",0.5],["LF","Ocupação média","0–1",0.05],["Dv","Diâmetro do veículo","m",0.1],["cVeh","Custo por veículo*","US$ mi",5]]],
+["Tubo e física",[["Dt","Diâmetro interno do tubo","m",0.1],["Pa","Pressão no tubo","Pa",0.5],["Cd","Coeficiente de arrasto efetivo*","",0.05],["LD","Sustentação/arrasto do maglev","",10],["acc","Aceleração e frenagem","g",0.01],["vmax","Velocidade máxima de cruzeiro","km/h",100]]],
+["Energia",[["etaM","Eficiência do motor linear*","0–1",0.01],["etaR","Eficiência da frenagem regenerativa*","0–1",0.01],["hotel","Consumo a bordo (ar, luz)*","kW",10],["vacMaint","Manter o vácuo*","MW/1.000 km",0.5],["price","Preço da eletricidade*","US$/MWh",5]]],
+["Operação",[["dep","Partidas por hora, por sentido","/h",1],["hours","Horas de operação por dia","h",1],["turn","Tempo de virada no terminal","min",5]]],
+["Finanças",[["cSta","Custo de cada estação*","US$ bi",0.5],["rate","Juros reais","% a.a.",0.5],["life","Vida útil","anos",5],["om","Operação e manutenção","% do invest./ano",0.1],["fare","Tarifa de referência*","US$",50]]]];
+const SEA=[["Escolha uma referência…",""],["Túnel imerso Fehmarnbelt (~445)",445],["Chuo maglev, média (~255)",255],["Túnel do Gotardo (~240)",240],["Hyperloop KPMG, otimista (~40)",40],["Hyperloop Alpha, Musk (~11)",11]];
+let P;try{P={...DEF,...JSON.parse(localStorage.getItem('vac-sim')||'{}')}}catch(e){P={...DEF}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(x,d=0)=>x.toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const usd=x=>{const a=Math.abs(x);return a>=1e12?'US$ '+nf(x/1e12,2)+' tri':a>=1e9?'US$ '+nf(x/1e9,1)+' bi':a>=1e6?'US$ '+nf(x/1e6,0)+' mi':'US$ '+nf(x,0)};
+$('inputs').innerHTML=G.map(([t,fs])=>`<fieldset><legend>${t}</legend>`+fs.map(([k,l,u,s,x])=>`<div class="f"><label for="i-${k}">${l}</label><div class="in"><input id="i-${k}" data-k="${k}" type="number" step="${s}" inputmode="decimal"><span class="u">${u}</span></div></div>`+(x?`<div class="f"><label for="seaPre">Referência real</label><select id="seaPre">${SEA.map(([a,b])=>`<option value="${b}">${a}</option>`).join('')}</select></div>`:'')).join('')+`</fieldset>`).join('');
+const fill=()=>document.querySelectorAll('#inputs input').forEach(i=>i.value=P[i.dataset.k]);
+const save=()=>{try{localStorage.setItem('vac-sim',JSON.stringify(P))}catch(e){}};
+document.querySelectorAll('#inputs input').forEach(i=>i.addEventListener('input',()=>{const v=parseFloat(i.value);if(isFinite(v)&&v>=0){P[i.dataset.k]=v;save();run()}}));
+$('seaPre').addEventListener('change',e=>{if(e.target.value){P.cSea=+e.target.value;fill();save();run()}});
+$('reset').onclick=()=>{P={...DEF};fill();save();run()};
+$('dream').onclick=()=>{P={...DREAM};fill();save();run()};
+let O;
+const chart=$('chart');
+function draw(){if(!O)return;const W=chart.clientWidth,H=chart.clientHeight,ml=W<520?44:58,mr=16,mt=16,mb=36;
+ const pr=O.F.prof,T=O.F.t/60,V=Math.max(...pr.map(q=>q[1]))*3.6*1.1||1;
+ const sx=t=>ml+(t/60)/T*(W-ml-mr),sy=v=>mt+(1-v*3.6/V)*(H-mt-mb);
+ const step=V>8000?2000:V>3000?1000:V>1200?500:200,ticks=[];for(let v=0;v<=V;v+=step)ticks.push(v);
+ const tst=T>90?30:T>40?10:5,tt=[];for(let t=0;t<=T;t+=tst)tt.push(t);
+ const ta=O.F.tAcc,tb=O.F.t-O.F.tAcc;
+ const path=pr.map((q,i)=>(i?'L':'M')+sx(q[0]).toFixed(1)+','+sy(q[1]).toFixed(1)).join('');
+ chart.innerHTML=
+ `<rect x="${sx(0)}" y="${mt}" width="${sx(ta)-sx(0)}" height="${H-mt-mb}" fill="var(--zone)"/>`+
+ `<rect x="${sx(tb)}" y="${mt}" width="${sx(O.F.t)-sx(tb)}" height="${H-mt-mb}" fill="var(--zone)"/>`+
+ ticks.map((v,i)=>`<line x1="${ml}" x2="${W-mr}" y1="${sy(v/3.6)}" y2="${sy(v/3.6)}" stroke="var(--line)"/>`+((W<520&&i%2)?'':`<text x="${ml-6}" y="${sy(v/3.6)+5}" text-anchor="end">${W<520?nf(v/1000,0)+'k':nf(v)}</text>`)).join('')+
+ tt.map(t=>`<text x="${sx(t*60)}" y="${H-12}" text-anchor="middle">${t}</text>`).join('')+
+ `<text x="${W-mr}" y="${H-12}" text-anchor="end">min</text><text x="${ml+6}" y="${mt+14}">km/h</text>`+
+ `<path d="${path} L${sx(O.F.t)},${sy(0)} L${sx(0)},${sy(0)}Z" fill="var(--co2)" opacity=".12"/>`+
+ `<path d="${path}" fill="none" stroke="var(--co2)" stroke-width="3"/>`+
+ (sx(ta)-sx(0)>90?`<text x="${(sx(0)+sx(ta))/2}" y="${sy(0)-10}" text-anchor="middle">acelera</text>`:'')+
+ (sx(O.F.t)-sx(tb)>90?`<text x="${(sx(tb)+sx(O.F.t))/2}" y="${sy(0)-10}" text-anchor="middle">freia e devolve energia</text>`:'')+
+ (sx(tb)-sx(ta)>90?`<text x="${(sx(ta)+sx(tb))/2}" y="${sy(O.F.vpk)+22}" text-anchor="middle">cruzeiro</text>`:'');
+}
+const ro=new ResizeObserver(draw);ro.observe(chart);
+const lever=(l,ch)=>[l,model({...P,...ch}).costPax];
+function run(){O=model(P);const ok=O.costPax<=P.fare;
+ $('finding').textContent=`${nf(O.F.t/60)} minutos de viagem, mas ${usd(O.costPax)} por passageiro`;
+ $('sub').textContent=ok?`Com estes parâmetros, o custo por passageiro fica abaixo da tarifa de referência de ${usd(P.fare)}. Confira as hipóteses marcadas com *.`:`O custo por passageiro é ${nf(O.costPax/P.fare,1)} vezes a tarifa de referência de ${usd(P.fare)}. A física fecha; a conta não. Mude os parâmetros abaixo para ver o que seria preciso.`;
+ $('reads').innerHTML=[
+ ['Tempo de viagem',nf(O.F.t/60)+' min',`avião: ~7 h · pico ${nf(O.F.vpk*3.6)} km/h`],
+ ['Custo por passageiro',usd(O.costPax),`tarifa de referência ${usd(P.fare)}`,ok?'good':'bad'],
+ ['Investimento total',usd(O.capex),`${usd(O.total)} por ano, com juros e operação`],
+ ['Passageiros por ano',nf(O.pax/1e6,1)+' mi',`JFK–Heathrow hoje: ~4 mi assentos/ano`]
+ ].map(([k,v,s,c])=>`<div class="r"><div class="k">${k}</div><div class="big ${c||''}">${v}</div><div class="s">${s}</div></div>`).join('');
+ $('figNote').textContent=`Acelera ${nf(O.F.tAcc/60)} min a ${nf(P.acc,2)} g. Potência de pico por veículo: ${nf(O.F.Pk/1e6)} MW.`;
+ draw();if(typeof grun==='function'&&$('gTrips'))grun();
+ const c=[['Túnel/tubo no oceano',O.cap.civSea],['Túnel em terra',O.cap.civLand],['Sistemas',O.cap.sys],['Estações',O.cap.sta],['Frota',O.cap.fleet]].map(([l,v])=>[l,v*O.crf/O.pax]);
+ c.push(['Operação e manutenção',O.yr.om/O.pax],['Energia',O.yr.energy/O.pax]);
+ const mx=Math.max(...c.map(x=>x[1]));
+ $('costBars').innerHTML=c.map(([l,v])=>`<div class="bar"><span>${l}</span><div><div class="t" style="width:${(v/mx*100).toFixed(1)}%"></div></div><span class="v">${usd(v)}</span></div>`).join('');
+ $('costNote').textContent=O.beSea>0?`Para a tarifa de ${usd(P.fare)} fechar só baixando o oceano, ele teria de custar ${usd(O.beSea*1e6)}/km, ${nf(P.cSea/O.beSea,0)} vezes menos que hoje.`:`Mesmo com o trecho oceânico de graça, o resto já passa da tarifa de ${usd(P.fare)}. É preciso mexer em várias alavancas ao mesmo tempo.`;
+ const L=[lever('Oceano 10x mais barato',{cSea:P.cSea/10}),lever('Sistemas pela metade',{cSys:P.cSys/2}),lever('Veículo de 300 lugares',{N:300,mEmpty:P.mEmpty*2.5,Dv:Math.max(P.Dv,4.5),Dt:Math.max(P.Dt,6.5)}),lever('30 partidas/h e 20 h/dia',{dep:30,hours:20}),lever('Juros 2% e vida de 100 anos',{rate:2,life:100}),lever('Tudo isso junto',{cSea:P.cSea/10,cSys:P.cSys/2,N:300,mEmpty:P.mEmpty*2.5,Dv:Math.max(P.Dv,4.5),Dt:Math.max(P.Dt,6.5),dep:30,hours:20,rate:2,life:100})];
+ const m2=Math.max(O.costPax,...L.map(x=>x[1]));
+ $('levers').innerHTML=[['Hoje (parâmetros atuais)',O.costPax],...L].map(([l,v],i)=>`<div class="bar"><span>${l}</span><div><div class="t ${v<=P.fare?'g':i?'':'red'}" style="width:${Math.max(v/m2*100,.5).toFixed(1)}%"></div></div><span class="v">${usd(v)}</span></div>`).join('');
+ const ph=[['Massa cheio / vazio',nf((P.mEmpty+P.cargo)+P.N*P.LF*P.mPax/1000,1)+' t / '+nf(P.mEmpty+P.cargo,1)+' t'],
+ ['Energia líquida por viagem, cheio / vazio',nf(O.F.Enet/3.6e9,1)+' / '+nf(O.E.Enet/3.6e9,1)+' MWh'],
+ ['Energia por passageiro',nf(O.kWhPax)+' kWh elétricos (avião ~1.900 kWh térmicos)'],
+ ['Energia recuperada na frenagem',nf(O.F.Eback/O.F.Ein*100)+'% da que entrou'],
+ ['Arrasto do ar residual no pico',nf(O.F.Fa/1000,1)+' kN ('+nf(O.F.Fa*O.F.vpk/1e6,1)+' MW)'],
+ ['Potência de pico por veículo',nf(O.F.Pk/1e6)+' MW'],
+ ['Potência média da linha (líquida / bruta)',nf(O.avgMW)+' / '+nf(O.grossMW)+' MW'],
+ ['Intervalo entre partidas',nf(O.head,1)+' min'],
+ ['Frota necessária (+15% reserva)',nf(O.fleet)+' veículos'],
+ ['Volume dos 2 tubos',nf(O.Vt/1e6)+' milhões de m³'],
+ ['Energia para esvaziar os tubos',nf(O.pump/1000)+' GWh'],
+ ['Densidade do ar no tubo',O.rho.toExponential(1)+' kg/m³']];
+ $('phys').innerHTML=ph.map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+ const w=[];if(O.block>0.5)w.push(`O veículo ocupa ${nf(O.block*100)}% da seção do tubo. Acima de ~50%, o ar residual se acumula à frente (limite de Kantrowitz): aumente o tubo ou reduza a pressão.`);
+ if(P.Pa>10)w.push(`A ${nf(P.Pa)} Pa o arrasto do ar no pico é de ${nf(O.F.Fa/1000)} kN. O Hyperloop Alpha usava 100 Pa a ~1.200 km/h; a ~12.000 km/h o arrasto é 100 vezes maior.`);
+ if(O.F.vpk*3.6>7000)w.push(`A ${nf(O.F.vpk*3.6)} km/h, o maglev precisa ir ~${nf(O.F.vpk*3.6/603)} vezes acima do recorde mundial de trem (603 km/h, 2015).`);
+ if(O.pax>8e6)w.push(`${nf(O.pax/1e6)} milhões de passageiros por ano é ${nf(O.pax/4e6,1)} vezes os ~4 milhões de assentos atuais JFK–Heathrow. O custo por passageiro só vale se essa demanda existir.`);
+ if(P.acc>0.3)w.push('Acima de ~0,3 g contínuos por quase meia hora, o conforto dos passageiros sentados vira um problema (estimativa).');
+ $('warns').innerHTML=w.map(x=>`<p class="warn">${esc(x)}</p>`).join('');
+ $('capex').innerHTML=[['Túnel/tubo no oceano ('+nf(Math.max(P.L-P.land,0))+' km)',O.cap.civSea],['Túnel em terra ('+nf(P.land)+' km)',O.cap.civLand],['Sistemas ('+nf(P.L)+' km)',O.cap.sys],['2 estações',O.cap.sta],['Frota ('+O.fleet+' veículos)',O.cap.fleet],['Total',O.capex],['Fator de recuperação de capital',null]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b===null?nf(O.crf*100,2)+'% ao ano':usd(b)}</td></tr>`).join('');
+}
+
+const CITY={sp:['São Paulo',-23.55,-46.63],pa:['Paris',48.86,2.35],ny:['Nova York',40.71,-74.01],lo:['Londres',51.51,-0.13],du:['Dubai',25.2,55.27],si:['Singapura',1.35,103.82],ja:['Jacarta',-6.21,106.85],ma:['Manila',14.6,120.98],to:['Tóquio',35.68,139.69],la:['Los Angeles',34.05,-118.24],fr:['Frankfurt',50.11,8.68],pe:['Pequim',39.9,116.41],jo:['Joanesburgo',-26.2,28.05]};
+const gc=(a,b)=>{const r=Math.PI/180,[,la1,lo1]=CITY[a],[,la2,lo2]=CITY[b];return 6371*Math.acos(Math.min(1,Math.sin(la1*r)*Math.sin(la2*r)+Math.cos(la1*r)*Math.cos(la2*r)*Math.cos((lo2-lo1)*r)))};
+const TRIPS=[['sp','pa'],['sp','ja'],['sp','ma'],['sp','to'],['ny','lo']];
+const LINES=[['ny','lo'],['sp','pa'],['sp','ny'],['lo','du'],['du','si'],['si','ja'],['si','ma'],['ma','to'],['to','la'],['la','ny'],['fr','pe'],['sp','jo'],['jo','du']];
+const GDEF={cKm:445,yrs:15,omG:1.5,rateG:5,lifeG:50,pax:500,hrs:8,vot:50,kWh:300,tour:25,newSh:50,net:0.1,priv:30,on:LINES.map(()=>1)};
+const GDREAM={...GDEF,cKm:45,rateG:3,lifeG:80,omG:1};
+let Q;try{Q={...GDEF,...JSON.parse(localStorage.getItem('vac-rede')||'{}')}}catch(e){Q={...GDEF}}
+if(!Array.isArray(Q.on)||Q.on.length!==LINES.length)Q.on=GDEF.on.slice();
+const GI=[["Custo e finanças",[["cKm","Custo médio por km (tubo + sistemas)","US$ mi/km",5],["yrs","Anos de obra","anos",1],["rateG","Juros reais","% a.a.",0.5],["lifeG","Vida útil","anos",5],["omG","Operação e manutenção","% do invest./ano",0.1],["priv","Parte privada (empresas)","%",5]]],
+["Demanda e retorno",[["pax","Passageiros por ano na rede*","milhões",10],["hrs","Horas economizadas por viagem*","h",0.5],["vot","Valor de uma hora*","US$",5],["kWh","Energia por passageiro","kWh",10],["tour","Aumento do turismo internacional*","%",5],["newSh","Parte do gasto turístico que é nova*","%",5],["net","Efeito rede em comércio e negócios*","% do PIB mundial",0.05]]]];
+$('gInputs').innerHTML=GI.map(([t,fs])=>`<fieldset><legend>${t}</legend>`+fs.map(([k,l,u,s])=>`<div class="f"><label for="g-${k}">${l}</label><div class="in"><input id="g-${k}" data-g="${k}" type="number" step="${s}" inputmode="decimal"><span class="u">${u}</span></div></div>`).join('')+`</fieldset>`).join('');
+$('gLines').innerHTML=LINES.map(([a,b],i)=>`<label class="bar" style="grid-template-columns:28px minmax(0,1fr) 7em;cursor:pointer"><input type="checkbox" id="gl-${i}" data-i="${i}" style="width:22px;height:22px"><span>${CITY[a][0]}–${CITY[b][0]}</span><span class="v">${nf(gc(a,b))} km</span></label>`).join('');
+const gfill=()=>{document.querySelectorAll('#gInputs input').forEach(i=>i.value=Q[i.dataset.g]);LINES.forEach((_,i)=>$('gl-'+i).checked=!!Q.on[i])};
+const gsave=()=>{try{localStorage.setItem('vac-rede',JSON.stringify(Q))}catch(e){}};
+document.querySelectorAll('#gInputs input').forEach(i=>i.addEventListener('input',()=>{const v=parseFloat(i.value);if(isFinite(v)&&v>=0){Q[i.dataset.g]=v;gsave();grun()}}));
+LINES.forEach((_,i)=>$('gl-'+i).addEventListener('change',e=>{Q.on[i]=e.target.checked?1:0;gsave();grun()}));
+const GDP10=[['EUA',30.51],['China',19.23],['Alemanha',4.74],['Índia',4.19],['Japão',4.19],['Reino Unido',3.84],['França',3.21],['Itália',2.42],['Canadá',2.23],['Brasil',2.13]],GS=GDP10.reduce((s,x)=>s+x[1],0);
+const hm=m=>m<60?nf(m)+' min':Math.floor(m/60)+' h '+String(Math.round(m%60)).padStart(2,'0');
+function grun(){const a=P.acc*9.81,R=6371e3;
+ $('gTrips').innerHTML=TRIPS.map(([x,y])=>{const D=gc(x,y)*1000,t=2*Math.sqrt(D/a),v=a*t/2,w=1-v*v/R/9.81,pl=D/1000/850*60+180;return `<tr><td>${CITY[x][0]}–${CITY[y][0]}</td><td class="n">${nf(D/1000)} km</td><td class="n"><b>${hm(t/60)}</b></td><td class="n">${hm(pl)}</td><td class="n">${nf(v*3.6)} km/h</td><td class="n${w<0.4?' bad':''}">${nf(Math.max(w,0)*100)}%</td></tr>`}).join('');
+ const km=LINES.reduce((s,[x,y],i)=>s+(Q.on[i]?gc(x,y):0),0),capex=km*Q.cKm*1e6;
+ const r=Q.rateG/100,n=Q.lifeG,crf=r*(1+r)**n/((1+r)**n-1),cost=capex*(crf+Q.omG/100)+Q.pax*1e6*Q.kWh*P.price/1e6;
+ const B=[['Tempo economizado',Q.pax*1e6*Q.hrs*Q.vot],['Turismo novo',1.6e12*Q.tour/100*Q.newSh/100],['Comércio e negócios (efeito rede)',115e12*Q.net/100]],ben=B.reduce((s,x)=>s+x[1],0);
+ const net=ben-capex*Q.omG/100-Q.pax*1e6*Q.kWh*P.price/1e6,pay=net>0?capex/net:Infinity,pub=capex*(1-Q.priv/100),pri=capex*Q.priv/100;
+ $('gTitle').textContent=km?`Rede de ${nf(km)} km: ${usd(capex)} de obra, retorno de ${usd(ben)} por ano`:'Rede mundial: marque ao menos uma linha';
+ $('gSub').textContent=ben>cost?`Com estas hipóteses, o ganho anual para a economia (${usd(ben)}) supera o custo anual com juros e manutenção (${usd(cost)}). A obra se paga para a sociedade em ~${nf(pay)} anos de operação.`:`Com estas hipóteses, o custo anual com juros e manutenção (${usd(cost)}) é maior que o ganho para a economia (${usd(ben)}). Mude o custo por km, a demanda ou o turismo para ver o que seria preciso.`;
+ $('gReads').innerHTML=[['Obra total',usd(capex),`${nf(km)} km a ${usd(Q.cKm*1e6)}/km`],['Custo anual',usd(cost),'juros + manutenção + energia'],['Ganho anual',usd(ben),`${nf(ben/115e12*100,2)}% do PIB mundial`,ben>cost?'good':'bad'],['Volta do investimento',isFinite(pay)?nf(pay)+' anos':'nunca',`ganho menos manutenção e energia`,isFinite(pay)&&pay<Q.lifeG?'good':'bad']].map(([k,v,s,c])=>`<div class="r"><div class="k">${k}</div><div class="big ${c||''}" style="font-size:clamp(24px,3vw,34px)">${v}</div><div class="s">${s}</div></div>`).join('');
+ const mx=Math.max(...B.map(x=>x[1]),1);
+ $('gBen').innerHTML=B.map(([l,v])=>`<div class="bar"><span>${l}</span><div><div class="t g" style="width:${(v/mx*100).toFixed(1)}%"></div></div><span class="v">${usd(v)}</span></div>`).join('')+`<p class="note">Por pessoa no mundo (8,2 bi): ${usd(ben/8.2e9)} por ano.</p>`;
+ const pct=pub/(GS*1e12)*100;
+ $('gPay').innerHTML=`<tr><td>Países (10 maiores PIBs, proporcional)</td><td class="n">${usd(pub)}</td></tr><tr><td>Cada país, por ano de obra</td><td class="n">${nf(pct/Q.yrs,2)}% do PIB</td></tr>`+GDP10.map(([c,g])=>`<tr><td style="padding-left:20px">${c}</td><td class="n">${usd(g*1e12*pct/100/Q.yrs)}/ano</td></tr>`).join('')+`<tr><td>Empresas privadas</td><td class="n">${usd(pri)}</td></tr><tr><td>Em anos de investimento das 4 maiores Big Techs (US$ 410 bi/ano)</td><td class="n">${nf(pri/410e9,1)} anos</td></tr>`;
+}
+$('reset').addEventListener('click',()=>{Q={...GDEF,on:GDEF.on.slice()};gfill();gsave();grun()});
+$('dream').addEventListener('click',()=>{Q={...GDREAM,on:GDEF.on.slice()};gfill();gsave();grun()});
+gfill();
+fill();run();grun();
+}
+</script></body></html>
