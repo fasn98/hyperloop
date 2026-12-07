@@ -57,8 +57,8 @@ export enum ProjetoTubo
 }
 
 const CUSTO_TUBO = {
-        ProjetoTubo.T1 : 79.3, ProjetoTubo.T2 : 80.8, ProjetoTubo.T3 : 82.1, ProjetoTubo.T4 : 83.1,
-        ProjetoTubo.T5 : 83.3, ProjetoTubo.T6 : 83.5, ProjetoTubo.T7 : 84.1, ProjetoTubo.T8 : 84.4
+        (ProjetoTubo.T1) : 79.3, (ProjetoTubo.T2) : 80.8, (ProjetoTubo.T3) : 82.1, (ProjetoTubo.T4) : 83.1,
+        (ProjetoTubo.T5) : 83.3, (ProjetoTubo.T6) : 83.5, (ProjetoTubo.T7) : 84.1, (ProjetoTubo.T8) : 84.4
     };
 
 annotation { "Feature Type Name" : "Veículo tubo a vácuo" }
