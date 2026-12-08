@@ -139,11 +139,17 @@ export const veiculoTuboVacuo = defineFeature(function(context is Context, id is
         opBoolean(context, id + "cascoCil", { "tools" : qCreatedBy(id + "cilInt", EntityType.BODY), "targets" : qCreatedBy(id + "cilExt", EntityType.BODY), "operationType" : BooleanOperationType.SUBTRACTION });
 
         // ---------------- narizes cônicos ocos ----------------
+        // O cone interno passa 1 cm da base (para a subtração não deixar face coincidente),
+        // mas ao longo da própria geratriz: em x = 0 o raio continua Ri e a parede fica com
+        // a espessura nominal. (Antes o cone era só deslocado 1 cm e a parede da base ficava
+        // com ~9,7 mm, somando ~313 kg ao casco; ver onshape/RESULTADOS.md.)
+        const ext = 0.01 * meter;
+        const RiExt = Ri + (Ri - rPonta * k) * ext / (Ln * k);
         fCone(context, id + "nzTrasExt", { "bottomCenter" : vector(0 * meter, 0 * meter, 0 * meter), "topCenter" : vector(-Ln, 0 * meter, 0 * meter), "bottomRadius" : R, "topRadius" : rPonta });
-        fCone(context, id + "nzTrasInt", { "bottomCenter" : vector(0.01 * meter, 0 * meter, 0 * meter), "topCenter" : vector(-Ln * k, 0 * meter, 0 * meter), "bottomRadius" : Ri, "topRadius" : rPonta * k });
+        fCone(context, id + "nzTrasInt", { "bottomCenter" : vector(ext, 0 * meter, 0 * meter), "topCenter" : vector(-Ln * k, 0 * meter, 0 * meter), "bottomRadius" : RiExt, "topRadius" : rPonta * k });
         opBoolean(context, id + "nzTras", { "tools" : qCreatedBy(id + "nzTrasInt", EntityType.BODY), "targets" : qCreatedBy(id + "nzTrasExt", EntityType.BODY), "operationType" : BooleanOperationType.SUBTRACTION });
         fCone(context, id + "nzFrenExt", { "bottomCenter" : vector(Lc, 0 * meter, 0 * meter), "topCenter" : vector(Lc + Ln, 0 * meter, 0 * meter), "bottomRadius" : R, "topRadius" : rPonta });
-        fCone(context, id + "nzFrenInt", { "bottomCenter" : vector(Lc - 0.01 * meter, 0 * meter, 0 * meter), "topCenter" : vector(Lc + Ln * k, 0 * meter, 0 * meter), "bottomRadius" : Ri, "topRadius" : rPonta * k });
+        fCone(context, id + "nzFrenInt", { "bottomCenter" : vector(Lc - ext, 0 * meter, 0 * meter), "topCenter" : vector(Lc + Ln * k, 0 * meter, 0 * meter), "bottomRadius" : RiExt, "topRadius" : rPonta * k });
         opBoolean(context, id + "nzFren", { "tools" : qCreatedBy(id + "nzFrenInt", EntityType.BODY), "targets" : qCreatedBy(id + "nzFrenExt", EntityType.BODY), "operationType" : BooleanOperationType.SUBTRACTION });
 
         // ---------------- cavernas (anéis internos) ----------------
