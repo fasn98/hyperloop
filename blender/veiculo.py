@@ -84,9 +84,16 @@ def poltrona(x0, x1, y0, y1, z, material):
     caixa("encosto", (x0, y0, z + 0.45), (x0 + 0.12, y1, z + 1.1), material)
 
 
-def veiculo(layout, y0=0.0, a0=0.0, a1=360.0, cores=None, poltronas=True):
+def perfil_ogiva(n=24):
+    """Nariz elíptico com o mesmo comprimento LN e raio R (versão para cinema)."""
+    tras = [(-LN * math.cos(math.pi / 2 * i / n), R * math.sin(math.pi / 2 * i / n)) for i in range(n + 1)]
+    fren = [(LC + LN * math.sin(math.pi / 2 * i / n), R * math.cos(math.pi / 2 * i / n)) for i in range(n + 1)]
+    return tras + fren
+
+
+def veiculo(layout, y0=0.0, a0=0.0, a1=360.0, cores=None, poltronas=True, ogiva=False):
     M = cores
-    perfil_ext = [(-LN, 0.0), (-LN, RP), (0.0, R), (LC, R), (LC + LN, RP), (LC + LN, 0.0)]
+    perfil_ext = perfil_ogiva() if ogiva else [(-LN, 0.0), (-LN, RP), (0.0, R), (LC, R), (LC + LN, RP), (LC + LN, 0.0)]
     revolve("casco", perfil_ext, a0, a1, solid=T if a1 - a0 < 360 else 0.0, material=M["casco"], y0=y0)
     # cavernas (anéis internos)
     n = int(LC // ESP_CAV) + 1
