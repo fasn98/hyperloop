@@ -5,7 +5,7 @@
 // COMO USAR: no Onshape, crie uma Feature Studio. MANTENHA as duas primeiras
 // linhas que o Onshape gera ("FeatureScript ...;" e "import(path : ...)") e
 // cole TUDO o que está abaixo desta caixa de comentário logo depois delas.
-// Depois, num Part Studio, use a feature "Veículo tubo a vácuo".
+// Depois, num Part Studio, use a feature "Veiculo tubo a vacuo".
 //
 // O que a feature faz:
 //  - desenha o casco (cilindro + 2 narizes cônicos ocos), as cavernas (anéis),
@@ -20,9 +20,9 @@
 
 export enum LayoutCabine
 {
-    annotation { "Name" : "Econômica (5 lado a lado, 81 cm)" }
+    annotation { "Name" : "Economica (5 lado a lado, 81 cm)" }
     ECONOMICA,
-    annotation { "Name" : "Mista (6 fileiras executivas + econômica)" }
+    annotation { "Name" : "Mista (6 fileiras executivas + economica)" }
     MISTA,
     annotation { "Name" : "Premium (3 lado a lado, 150 cm)" }
     PREMIUM
@@ -30,29 +30,29 @@ export enum LayoutCabine
 
 export enum MaterialCasco
 {
-    annotation { "Name" : "Alumínio (2.700 kg/m³)" }
+    annotation { "Name" : "Aluminio (2.700 kg/m3)" }
     ALUMINIO,
-    annotation { "Name" : "Fibra de carbono (1.600 kg/m³)" }
+    annotation { "Name" : "Fibra de carbono (1.600 kg/m3)" }
     CARBONO
 }
 
 export enum ProjetoTubo
 {
-    annotation { "Name" : "1: aço, 40 m, anéis 2 m, fibra a cada 150 m (US$ 79,3 mi/km)" }
+    annotation { "Name" : "1: aco, 40 m, aneis 2 m, fibra a cada 150 m (US$ 79,3 mi/km)" }
     T1,
-    annotation { "Name" : "2: aço, 50 m, anéis 2 m, fibra 150 m (US$ 80,8 mi/km)" }
+    annotation { "Name" : "2: aco, 50 m, aneis 2 m, fibra 150 m (US$ 80,8 mi/km)" }
     T2,
-    annotation { "Name" : "3: aço, 60 m, anéis 2 m, fibra 150 m (US$ 82,1 mi/km)" }
+    annotation { "Name" : "3: aco, 60 m, aneis 2 m, fibra 150 m (US$ 82,1 mi/km)" }
     T3,
-    annotation { "Name" : "4: aço, 40 m, anéis 3 m, fibra 150 m (US$ 83,1 mi/km)" }
+    annotation { "Name" : "4: aco, 40 m, aneis 3 m, fibra 150 m (US$ 83,1 mi/km)" }
     T4,
-    annotation { "Name" : "5: aço, 70 m, anéis 2 m, fibra 150 m (US$ 83,3 mi/km)" }
+    annotation { "Name" : "5: aco, 70 m, aneis 2 m, fibra 150 m (US$ 83,3 mi/km)" }
     T5,
-    annotation { "Name" : "6: aço, 40 m, anéis 1 m, fibra 100 m (US$ 83,5 mi/km)" }
+    annotation { "Name" : "6: aco, 40 m, aneis 1 m, fibra 100 m (US$ 83,5 mi/km)" }
     T6,
-    annotation { "Name" : "7: aço, 40 m, anéis 5 m, fibra 200 m (US$ 84,1 mi/km)" }
+    annotation { "Name" : "7: aco, 40 m, aneis 5 m, fibra 200 m (US$ 84,1 mi/km)" }
     T7,
-    annotation { "Name" : "8: aço, 80 m, anéis 2 m, fibra 150 m (US$ 84,4 mi/km)" }
+    annotation { "Name" : "8: aco, 80 m, aneis 2 m, fibra 150 m (US$ 84,4 mi/km)" }
     T8
 }
 
@@ -61,7 +61,7 @@ const CUSTO_TUBO = {
         (ProjetoTubo.T5) : 83.3, (ProjetoTubo.T6) : 83.5, (ProjetoTubo.T7) : 84.1, (ProjetoTubo.T8) : 84.4
     };
 
-annotation { "Feature Type Name" : "Veículo tubo a vácuo" }
+annotation { "Feature Type Name" : "Veiculo tubo a vacuo" }
 export const veiculoTuboVacuo = defineFeature(function(context is Context, id is Id, definition is map)
     precondition
     {
@@ -74,10 +74,10 @@ export const veiculoTuboVacuo = defineFeature(function(context is Context, id is
         annotation { "Name" : "Material do casco" }
         definition.material is MaterialCasco;
 
-        annotation { "Name" : "Diâmetro externo do veículo" }
+        annotation { "Name" : "Diametro externo do veiculo" }
         isLength(definition.diam, { (meter) : [1.5, 3.5, 4.8] } as LengthBoundSpec);
 
-        annotation { "Name" : "Comprimento da parte cilíndrica" }
+        annotation { "Name" : "Comprimento da parte cilindrica" }
         isLength(definition.compCil, { (meter) : [5, 36, 200] } as LengthBoundSpec);
 
         annotation { "Name" : "Comprimento de cada nariz" }
@@ -86,10 +86,10 @@ export const veiculoTuboVacuo = defineFeature(function(context is Context, id is
         annotation { "Name" : "Espessura do casco" }
         isLength(definition.espCasco, { (millimeter) : [1, 6, 50] } as LengthBoundSpec);
 
-        annotation { "Name" : "Espaçamento das cavernas (anéis)" }
+        annotation { "Name" : "Espacamento das cavernas (aneis)" }
         isLength(definition.espCaverna, { (meter) : [0.2, 0.6, 3] } as LengthBoundSpec);
 
-        annotation { "Name" : "Zona de serviço (eclusas, copa, banheiros)" }
+        annotation { "Name" : "Zona de servico (eclusas, copa, banheiros)" }
         isLength(definition.servico, { (meter) : [0, 6, 50] } as LengthBoundSpec);
 
         annotation { "Name" : "Maglev + motor linear, kg por m [H]" }
@@ -98,13 +98,13 @@ export const veiculoTuboVacuo = defineFeature(function(context is Context, id is
         annotation { "Name" : "Sistemas: ar, energia, controle, portas, kg [H]" }
         isReal(definition.sistemasKg, { (unitless) : [0, 6800, 50000] } as RealBoundSpec);
 
-        annotation { "Name" : "Tripulação e equipe de entretenimento" }
+        annotation { "Name" : "Tripulacao e equipe de entretenimento" }
         isInteger(definition.tripulacao, { (unitless) : [0, 6, 100] } as IntegerBoundSpec);
 
-        annotation { "Name" : "Carga no porão, kg" }
+        annotation { "Name" : "Carga no porao, kg" }
         isReal(definition.cargaKg, { (unitless) : [0, 2000, 50000] } as RealBoundSpec);
 
-        annotation { "Name" : "Ocupação média (0 a 1)" }
+        annotation { "Name" : "Ocupacao media (0 a 1)" }
         isReal(definition.ocupacao, { (unitless) : [0.05, 0.8, 1] } as RealBoundSpec);
 
         annotation { "Name" : "Partidas por hora por sentido" }
@@ -139,11 +139,17 @@ export const veiculoTuboVacuo = defineFeature(function(context is Context, id is
         opBoolean(context, id + "cascoCil", { "tools" : qCreatedBy(id + "cilInt", EntityType.BODY), "targets" : qCreatedBy(id + "cilExt", EntityType.BODY), "operationType" : BooleanOperationType.SUBTRACTION });
 
         // ---------------- narizes cônicos ocos ----------------
+        // O cone interno passa 1 cm da base (para a subtração não deixar face coincidente),
+        // mas ao longo da própria geratriz: em x = 0 o raio continua Ri e a parede fica com
+        // a espessura nominal. (Antes o cone era só deslocado 1 cm e a parede da base ficava
+        // com ~9,7 mm, somando ~313 kg ao casco; ver onshape/RESULTADOS.md.)
+        const ext = 0.01 * meter;
+        const RiExt = Ri + (Ri - rPonta * k) * ext / (Ln * k);
         fCone(context, id + "nzTrasExt", { "bottomCenter" : vector(0 * meter, 0 * meter, 0 * meter), "topCenter" : vector(-Ln, 0 * meter, 0 * meter), "bottomRadius" : R, "topRadius" : rPonta });
-        fCone(context, id + "nzTrasInt", { "bottomCenter" : vector(0.01 * meter, 0 * meter, 0 * meter), "topCenter" : vector(-Ln * k, 0 * meter, 0 * meter), "bottomRadius" : Ri, "topRadius" : rPonta * k });
+        fCone(context, id + "nzTrasInt", { "bottomCenter" : vector(ext, 0 * meter, 0 * meter), "topCenter" : vector(-Ln * k, 0 * meter, 0 * meter), "bottomRadius" : RiExt, "topRadius" : rPonta * k });
         opBoolean(context, id + "nzTras", { "tools" : qCreatedBy(id + "nzTrasInt", EntityType.BODY), "targets" : qCreatedBy(id + "nzTrasExt", EntityType.BODY), "operationType" : BooleanOperationType.SUBTRACTION });
         fCone(context, id + "nzFrenExt", { "bottomCenter" : vector(Lc, 0 * meter, 0 * meter), "topCenter" : vector(Lc + Ln, 0 * meter, 0 * meter), "bottomRadius" : R, "topRadius" : rPonta });
-        fCone(context, id + "nzFrenInt", { "bottomCenter" : vector(Lc - 0.01 * meter, 0 * meter, 0 * meter), "topCenter" : vector(Lc + Ln * k, 0 * meter, 0 * meter), "bottomRadius" : Ri, "topRadius" : rPonta * k });
+        fCone(context, id + "nzFrenInt", { "bottomCenter" : vector(Lc - ext, 0 * meter, 0 * meter), "topCenter" : vector(Lc + Ln * k, 0 * meter, 0 * meter), "bottomRadius" : RiExt, "topRadius" : rPonta * k });
         opBoolean(context, id + "nzFren", { "tools" : qCreatedBy(id + "nzFrenInt", EntityType.BODY), "targets" : qCreatedBy(id + "nzFrenExt", EntityType.BODY), "operationType" : BooleanOperationType.SUBTRACTION });
 
         // ---------------- cavernas (anéis internos) ----------------
